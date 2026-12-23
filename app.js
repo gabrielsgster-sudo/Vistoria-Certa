@@ -57,7 +57,7 @@ window.onpopstate = () => { if (pilha.length > 1) { pilha.pop(); desenhar(); } }
 
 // ---------- progresso ----------
 const gruposDe = c => c.tipo === 'geral' ? GERAL[1] : TIPOS.find(t => t[0] === c.tipo)[4];
-const chave = (grupo, item) => grupo + '|' + item.texto;
+const chave = (grupo, item) => grupo + '|' + (item.id || item.texto);
 function contar(v, c) {
   let total = 0, feitos = 0, nc = 0;
   for (const [g, itens] of gruposDe(c)) for (const it of itens) {
@@ -163,14 +163,25 @@ function cartao(c, k, it, atualizaResumo) {
     crit.dataset.r = r;
     crit.replaceChildren(el('div', {class: 'crit'}, el('b', {}, `NBR ${CRITERIOS[r][0]} (ed. 2013)`), el('div', {}, CRITERIOS[r][1])));
   }}, r + ' ?'));
+  let ajuda = null, botaoAjuda = null;
+  if (it.ajuda) {
+    ajuda = el('div', {class: 'crit', hidden: true}, el('div', {}, it.ajuda.texto),
+      ...it.ajuda.exemplos.map(([quando, fazer]) => el('div', {class: 'ex'}, el('b', {}, quando), el('div', {}, '→ ' + fazer))));
+    botaoAjuda = el('button', {class: 'ref', ariaExpanded: 'false', onclick: () => {
+      ajuda.hidden = !ajuda.hidden;
+      botaoAjuda.ariaExpanded = String(!ajuda.hidden);
+      botaoAjuda.textContent = ajuda.hidden ? 'ⓘ Exemplos' : 'ⓘ Fechar';
+    }}, 'ⓘ Exemplos');
+  }
   const pintar = () => {
     const r = v.respostas[c.id]?.[k];
     for (const b of botoes.children) b.classList.toggle('sel', b.textContent === r?.s);
     detalhe.replaceChildren();
-    if (r?.s === 'NC' || r?.fotos?.length || r?.desc) detalhar(r);
+    if (r?.s === 'NC' || r?.s === 'NA' || r?.fotos?.length || r?.desc) detalhar(r);
+    else if (r?.s === 'OK') detalhe.append(el('button', {class: 'ref mais', onclick: () => { detalhe.replaceChildren(); detalhar(r); }}, '+ Foto'));
   };
   const detalhar = r => {
-    const texto = el('textarea', {rows: 3, value: r.desc, placeholder: 'Descreva o problema e o local exato', oninput: () => { r.desc = texto.value; salvar(); }});
+    const texto = el('textarea', {rows: 3, value: r.desc, placeholder: r.s === 'NA' ? 'Motivo (opcional). Ex.: solicitado e não apresentado' : r.s === 'NC' ? 'Descreva o problema e o local exato' : 'Observação (opcional)', oninput: () => { r.desc = texto.value; salvar(); }});
     const fotos = el('div', {class: 'fotos'});
     for (const f of r.fotos) {
       const img = el('img', {alt: `Foto ${f.n}`});
@@ -202,7 +213,7 @@ function cartao(c, k, it, atualizaResumo) {
   for (const s of ['OK', 'NC', 'NA']) botoes.append(el('button', {class: s, onclick: () => {
     const r = resp(); r.s = r.s === s ? '' : s; salvar(); pintar(); atualizaResumo();
   }}, s));
-  card.append(el('div', {}, it.texto), el('div', {}, ...refs), crit, botoes, detalhe);
+  card.append(el('div', {}, it.texto), el('div', {}, ...refs, botaoAjuda), crit, ajuda, botoes, detalhe);
   pintar();
   return card;
 }

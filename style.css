@@ -33,3 +33,6 @@ h2{font-size:14px;text-transform:uppercase;color:#5b6775;margin:18px 0 8px}
 .barra i{display:block;height:100%;background:#1e7d46}
 .nc{color:#b3261e;font-weight:600}
 #aviso{position:fixed;left:12px;right:12px;bottom:16px;background:#16202c;color:#fff;border-radius:8px;padding:12px;text-align:center;z-index:5}
+.ex{margin-top:8px;padding-top:8px;border-top:1px solid #d5deea}
+.ref{padding:5px 11px}
+.mais{margin-top:8px;padding:7px 14px;font-size:14px}
