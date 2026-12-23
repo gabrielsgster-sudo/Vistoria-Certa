@@ -85,11 +85,35 @@ function barra(p) {
   return el('div', {}, el('div', {class: 'suave'}, `${p.feitos} de ${p.total} itens`, p.nc ? el('span', {class: 'nc'}, ` · ${p.nc} NC`) : null), el('div', {class: 'barra'}, x));
 }
 
+// ---------- meus dados (fixos, valem para todas as vistorias novas) ----------
+function perfil() {
+  let p = {}; try { p = JSON.parse(localStorage.getItem('rt') || '{}'); } catch {}
+  return {responsavel: p.responsavel || '', registro: p.registro || ''};
+}
+function meusDados() {
+  $('#titulo').textContent = 'Meus dados';
+  const p = perfil();
+  const nome = el('input', {value: p.responsavel}), registro = el('input', {value: p.registro});
+  tela.append(el('p', {class: 'suave'}, 'Preencha uma vez. Estes dados entram em todas as vistorias novas e só mudam quando você alterar aqui.'),
+    el('div', {class: 'card'}, el('label', {}, 'Responsável técnico', nome), el('label', {}, 'CREA ou CAU', registro)),
+    el('button', {class: 'pri', onclick: () => {
+      localStorage.setItem('rt', JSON.stringify({responsavel: nome.value.trim(), registro: registro.value.trim()}));
+      aviso('Dados salvos.');
+      history.back();
+    }}, 'Salvar'));
+}
+function cartaoPerfil() {
+  const p = perfil();
+  return el('div', {class: 'card linha', id: 'perfil'},
+    el('div', {}, el('b', {}, p.responsavel || 'Responsável não informado'), el('div', {class: 'suave'}, p.registro ? `CREA / CAU: ${p.registro}` : 'CREA / CAU não informado')),
+    el('button', {onclick: () => ir(meusDados)}, 'Alterar'));
+}
+
 // ---------- tela inicial ----------
 async function inicio() {
   $('#titulo').textContent = 'Vistorias';
   atual = null;
-  tela.append(el('button', {class: 'pri', onclick: () => ir(cadastro)}, '+ Nova vistoria'));
+  tela.append(cartaoPerfil(), el('button', {class: 'pri', onclick: () => ir(cadastro)}, '+ Nova vistoria'));
   const lista = (await todos('v')).sort((a, b) => b.alterado - a.alterado);
   if (!lista.length) tela.append(el('p', {class: 'suave'}, 'Nenhuma vistoria ainda.'));
   for (const v of lista) {
@@ -106,11 +130,11 @@ const CAMPOS = [['cliente','Cliente / proprietário'],['endereco','Endereço'],[
 function cadastro() {
   $('#titulo').textContent = 'Nova vistoria';
   const hoje = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  let ant = {}; try { ant = JSON.parse(localStorage.getItem('rt') || '{}'); } catch {}
   const campos = {}, qt = {};
   const f = el('div', {class: 'card'});
   for (const [k, nome, tipo] of CAMPOS) {
-    campos[k] = el('input', {type: tipo || 'text', value: k === 'data' ? hoje : (ant[k] || '')});
+    if (k === 'responsavel' || k === 'registro') continue;
+    campos[k] = el('input', {type: tipo || 'text', value: k === 'data' ? hoje : ''});
     f.append(el('label', {}, nome, campos[k]));
   }
   const q = el('div', {class: 'card'});
@@ -121,9 +145,9 @@ function cadastro() {
     q.append(el('div', {class: 'linha', id: 'q-' + t}, el('span', {}, rotulo), el('div', {class: 'passo'},
       el('button', {type: 'button', ariaLabel: 'menos', onclick: () => muda(-1)}, '−'), n, el('button', {type: 'button', ariaLabel: 'mais', onclick: () => muda(1)}, '+'))));
   }
-  tela.append(f, el('h2', {}, 'Composição do imóvel'), q, el('button', {class: 'pri', onclick: async () => {
+  tela.append(cartaoPerfil(), f, el('h2', {}, 'Composição do imóvel'), q, el('button', {class: 'pri', onclick: async () => {
     const info = Object.fromEntries(Object.entries(campos).map(([k, c]) => [k, c.value.trim()]));
-    localStorage.setItem('rt', JSON.stringify({responsavel: info.responsavel, registro: info.registro}));
+    Object.assign(info, perfil());
     const comodos = [{id: 'geral', tipo: 'geral', nome: GERAL[0]}];
     for (const [t, , nome] of TIPOS) for (let k = 1; k <= qt[t]; k++) comodos.push({id: novoId(), tipo: t, nome: qt[t] > 1 ? `${nome} ${k}` : nome});
     atual = {id: novoId(), info, comodos, respostas: {}, proximaFoto: 1};
@@ -148,6 +172,7 @@ function ambientes() {
       history.back();
     }}, 'Sim, excluir'), el('button', {class: 'cheio', onclick: () => confirma.hidden = true}, 'Cancelar'));
   tela.append(el('h2', {}, 'Vistoria'),
+    el('button', {class: 'pri', onclick: () => ir(dadosLaudo)}, 'Gerar laudo (PDF)'),
     el('button', {class: 'cheio', onclick: () => exportar(v)}, 'Exportar cópia de segurança'),
     el('button', {class: 'cheio perigo', onclick: () => confirma.hidden = false}, 'Excluir vistoria'), confirma);
 }
@@ -212,7 +237,7 @@ function cartao(c, k, it, atualizaResumo) {
           try {
             const id = novoId();
             await por('f', {id, dados: await reduzir(arq)});
-            r.fotos.push({id, n: v.proximaFoto++});
+            r.fotos.push({id, n: v.proximaFoto++, data: hojeISO(extra.capture ? Date.now() : arq.lastModified || Date.now())});
             await salvar();
           } catch { aviso('Não consegui guardar a foto.'); }
         }
@@ -262,5 +287,5 @@ async function importar(arq) {
   } catch { aviso('Arquivo inválido.'); }
 }
 
-abrir().then(d => { db = d; pilha = [inicio]; desenhar(); }).catch(() => aviso('Este navegador não permite salvar dados.'));
+abrir().then(d => { db = d; pilha = [inicio]; desenhar(); if (!perfil().responsavel && !perfil().registro) ir(meusDados); }).catch(() => aviso('Este navegador não permite salvar dados.'));
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
