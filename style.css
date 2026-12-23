@@ -36,3 +36,20 @@ h2{font-size:14px;text-transform:uppercase;color:#5b6775;margin:18px 0 8px}
 .ex{margin-top:8px;padding-top:8px;border-top:1px solid #d5deea}
 .ref{padding:5px 11px}
 .mais{margin-top:8px;padding:7px 14px;font-size:14px}
+header #tema{margin-left:auto;font-size:22px}
+.escuro{color-scheme:dark}
+.escuro body{background:#0d1117;color:#e6edf3}
+.escuro header{background:#111a26}
+.escuro .card{background:#171f2a;box-shadow:none}
+.escuro main button{background:#222c3a;border-color:#3a4658;color:#e6edf3}
+.escuro main .pri{background:#2f5f9e;border-color:#2f5f9e;color:#fff}
+.escuro input,.escuro textarea{background:#0d1117;border-color:#3a4658;color:#e6edf3}
+.escuro label,.escuro h2,.escuro .suave{color:#9aa7b6}
+.escuro main .ref{background:#26374f}
+.escuro .crit{background:#1d2836;border-left-color:#5b8fd4}
+.escuro .ex{border-top-color:#34425a}
+.escuro .barra{background:#2b3544}
+.escuro main .perigo,.escuro .nc{color:#ff8a80}
+.escuro main .opc .OK.sel{background:#1e7d46;border-color:#1e7d46;color:#fff}
+.escuro main .opc .NC.sel{background:#b3261e;border-color:#b3261e;color:#fff}
+.escuro main .opc .NA.sel{background:#6b7480;border-color:#6b7480;color:#fff}

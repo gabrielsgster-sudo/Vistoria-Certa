@@ -53,6 +53,18 @@ async function desenhar() {
   window.scrollTo(0, 0);
 }
 $('#voltar').onclick = () => history.back();
+function tema(escuro) {
+  document.documentElement.classList.toggle('escuro', escuro);
+  $('#tema').textContent = escuro ? '☀️' : '🌙';
+  $('#tema').ariaLabel = escuro ? 'Usar tema claro' : 'Usar tema escuro';
+  document.querySelector('meta[name=theme-color]').content = escuro ? '#111a26' : '#1f3a5f';
+}
+tema(localStorage.getItem('tema') === 'escuro');
+$('#tema').onclick = () => {
+  const escuro = !document.documentElement.classList.contains('escuro');
+  localStorage.setItem('tema', escuro ? 'escuro' : 'claro');
+  tema(escuro);
+};
 window.onpopstate = () => { if (pilha.length > 1) { pilha.pop(); desenhar(); } };
 
 // ---------- progresso ----------
@@ -213,7 +225,7 @@ function cartao(c, k, it, atualizaResumo) {
   for (const s of ['OK', 'NC', 'NA']) botoes.append(el('button', {class: s, onclick: () => {
     const r = resp(); r.s = r.s === s ? '' : s; salvar(); pintar(); atualizaResumo();
   }}, s));
-  card.append(el('div', {}, it.texto), el('div', {}, ...refs, botaoAjuda), crit, ajuda, botoes, detalhe);
+  card.append(...[el('div', {}, it.texto), el('div', {}, ...refs, botaoAjuda), crit, ajuda, botoes, detalhe].filter(Boolean));
   pintar();
   return card;
 }
